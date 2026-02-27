@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>🖐️ تحكم كامل بمؤشر الهاتف عبر اليد</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap');
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:#333 #111}
+        ::-webkit-scrollbar{width:6px}
+        ::-webkit-scrollbar-track{background:#111}
+        ::-webkit-scrollbar-thumb{background:#444;border-radius:3px}
+        html,body{background:#07071a;color:#d8d8f0;font-family:'Tajawal',sans-serif;overflow-x:hidden;min-height:100vh;touch-action:manipulation}
+
+        /* Animated Background */
+        .bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+        .bg-fx .orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.08;animation:orbFloat 20s ease-in-out infinite alternate}
+        .orb.o1{width:400px;height:400px;background:#667eea;top:-100px;right:-100px}
+        .orb.o2{width:350px;height:350px;background:#f093fb;bottom:-80px;left:-80px;animation-delay:-7s}
+        .orb.o3{width:250px;height:250px;background:#43e97b;top:50%;left:50%;animation-delay:-14s}
+        @keyframes orbFloat{0%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,-50px) scale(1.15)}100%{transform:translate(-40px,40px) scale(.9)}}
+
+        /* === Permission Screen === */
+        .perm-screen{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#07071a 0%,#0f0f30 50%,#07071a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;transition:opacity .6s,visibility .6s}
+        .perm-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+        .perm-icon{font-size:5rem;margin-bottom:12px;animation:bounceEntry 1s ease}
+        @keyframes bounceEntry{0%{transform:scale(0) rotate(-20deg);opacity:0}60%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+        .perm-title{font-size:1.7rem;font-weight:900;margin-bottom:8px;background:linear-gradient(135deg,#667eea,#f093fb);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .perm-desc{color:#7a7a9e;font-size:.88rem;line-height:2.1;max-width:480px;margin-bottom:20px}
+        .perm-desc strong{color:#b0b0d8}
+        .start-btn{padding:18px 50px;border:none;border-radius:18px;font-size:1.2rem;font-family:'Tajawal',sans-serif;font-weight:800;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;cursor:pointer;box-shadow:0 10px 40px rgba(102,126,234,.45);transition:all .3s;animation:glowPulse 2.5s ease-in-out infinite}
+        .start-btn:active{transform:scale(.93)}
+        @keyframes glowPulse{0%,100%{box-shadow:0 10px 40px rgba(102,126,234,.4)}50%{box-shadow:0 10px 50px rgba(102,126,234,.75)}}
+        .perm-error{margin-top:14px;padding:14px 20px;border-radius:14px;background:rgba(255,50,50,.08);border:1px solid rgba(255,50,50,.2);color:#ff6b6b;font-size:.8rem;line-height:2;max-width:480px;display:none;white-space:pre-line;text-align:right}
+        .retry-btn{margin-top:10px;padding:12px 30px;border:1px solid rgba(102,126,234,.3);border-radius:14px;background:rgba(102,126,234,.08);color:#667eea;font-family:'Tajawal',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;display:none}
+        .perm-tips{margin-top:18px;text-align:right;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:16px 20px;max-width:440px;width:100%}
+        .perm-tips-title{color:#667eea;font-weight:700;margin-bottom:6px;font-size:.82rem}
+        .perm-tip{color:#6a6a8e;font-size:.75rem;line-height:2.4;display:flex;gap:8px;align-items:flex-start}
+        .perm-tip-n{background:rgba(102,126,234,.12);color:#667eea;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:800;flex-shrink:0;margin-top:5px}
+
+        /* === Loading === */
+        .loading-ov{position:fixed;inset:0;z-index:8000;background:rgba(7,7,26,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+        .loading-ov.hidden{opacity:0;pointer-events:none}
+        .ld-spinner{width:48px;height:48px;border:3px solid rgba(102,126,234,.15);border-top-color:#667eea;border-radius:50%;animation:spin .7s linear infinite;margin-bottom:18px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .ld-text{color:#667eea;font-size:.95rem;font-weight:600}
+        .ld-sub{color:#4a4a6a;font-size:.72rem;margin-top:5px}
+
+        /* === Header === */
+        .header{background:rgba(10,10,30,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(102,126,234,.12);position:fixed;top:0;left:0;right:0;z-index:200}
+        .header h1{font-size:.88rem;font-weight:800;background:linear-gradient(135deg,#667eea,#f093fb);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradMove 4s ease infinite;white-space:nowrap}
+        @keyframes gradMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+        .status-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+        .st-item{display:flex;align-items:center;gap:3px;font-size:.58rem;background:rgba(255,255,255,.03);padding:3px 7px;border-radius:12px;border:1px solid rgba(255,255,255,.04)}
+        .st-dot{width:7px;height:7px;border-radius:50%;background:#ff4444;transition:all .4s;flex-shrink:0}
+        .st-dot.on{background:#44ff88;box-shadow:0 0 12px rgba(68,255,136,.6)}
+        .st-dot.wait{background:#ffaa00;animation:blink 1s infinite}
+        @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+        /* === Main === */
+        .main{position:relative;z-index:10;padding:68px 12px 90px;display:flex;flex-direction:column;align-items:center;gap:16px;min-height:100vh}
+
+        /* Hero */
+        .hero{text-align:center;max-width:560px}
+        .hero-emoji{font-size:2.5rem;display:block;margin-bottom:6px;animation:handWave 2s ease-in-out infinite}
+        @keyframes handWave{0%,100%{transform:rotate(0)}25%{transform:rotate(15deg)}75%{transform:rotate(-12deg)}}
+        .hero h2{font-size:1.3rem;font-weight:900;margin-bottom:6px;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .hero p{color:#6a6a8e;line-height:2;font-size:.8rem}
+
+        /* Stats */
+        .stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:620px;width:100%}
+        .stat-card{background:rgba(18,18,45,.7);backdrop-filter:blur(10px);border:1px solid rgba(102,126,234,.1);border-radius:14px;padding:12px 16px;text-align:center;flex:1;min-width:90px;transition:all .3s}
+        .stat-card:hover{border-color:rgba(102,126,234,.3);transform:translateY(-3px)}
+        .stat-card .s-icon{font-size:1.3rem;margin-bottom:4px}
+        .stat-card .s-label{font-size:.6rem;color:#667eea;margin-bottom:2px;font-weight:600}
+        .stat-card .s-val{font-size:1.15rem;font-weight:800;color:#e0e0ff}
+        .stat-card .s-val.grn{color:#44ff88}
+
+        /* === NATIVE INTEGRATION SECTION === */
+        .native-section{background:linear-gradient(135deg,rgba(255,170,0,.06),rgba(255,100,0,.04));border:1px solid rgba(255,170,0,.2);border-radius:20px;padding:20px;max-width:580px;width:100%;position:relative;overflow:hidden}
+        .native-section::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;background:radial-gradient(circle,rgba(255,170,0,.1),transparent);border-radius:50%;transform:translate(20px,-20px)}
+        .native-badge{display:inline-block;background:linear-gradient(135deg,#ff9a00,#ff5500);color:#fff;font-size:.6rem;font-weight:800;padding:3px 10px;border-radius:20px;margin-bottom:10px}
+        .native-title{font-size:1.1rem;font-weight:800;color:#ffcc66;margin-bottom:6px}
+        .native-desc{font-size:.78rem;color:#8a8a9e;line-height:2;margin-bottom:14px}
+        .native-steps{background:rgba(0,0,0,.2);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+        .native-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:.75rem;line-height:1.9;color:#9a9ab0}
+        .native-step:last-child{margin-bottom:0}
+        .native-step-icon{background:rgba(255,170,0,.15);color:#ffaa00;border-radius:10px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0;margin-top:2px}
+        .native-step strong{color:#d0d0e8}
+        .native-code{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;font-family:'Courier New',monospace;font-size:.68rem;color:#44ff88;direction:ltr;text-align:left;overflow-x:auto;margin:8px 0;line-height:1.8;white-space:pre}
+        .native-note{font-size:.7rem;color:#ff9a00;line-height:1.9;padding:10px 14px;background:rgba(255,150,0,.06);border-radius:10px;border:1px solid rgba(255,150,0,.1)}
+        .copy-code-btn{padding:6px 14px;border:1px solid rgba(102,126,234,.3);border-radius:8px;background:rgba(102,126,234,.1);color:#667eea;font-family:'Tajawal',sans-serif;font-size:.7rem;font-weight:600;cursor:pointer;margin-top:4px;transition:all .3s}
+        .copy-code-btn:active{transform:scale(.93);background:rgba(102,126,234,.2)}
+
+        /* Bridge Status */
+        .bridge-section{background:rgba(18,18,45,.7);border:1px solid rgba(68,255,136,.15);border-radius:18px;padding:18px;max-width:580px;width:100%;text-align:center}
+        .bridge-title{font-size:.95rem;font-weight:700;color:#44ff88;margin-bottom:6px}
+        .bridge-desc{font-size:.72rem;color:#6a6a8e;line-height:2;margin-bottom:12px}
+        .bridge-data{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+        .bridge-item{background:rgba(0,0,0,.2);border-radius:10px;padding:8px;text-align:center}
+        .bridge-item .b-label{font-size:.6rem;color:#667eea;margin-bottom:2px}
+        .bridge-item .b-val{font-size:1rem;font-weight:800;color:#e0e0ff;font-family:'Courier New',monospace;direction:ltr}
+        .bridge-active{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;padding:5px 14px;border-radius:20px;font-weight:600}
+        .bridge-active.connected{background:rgba(68,255,136,.1);color:#44ff88;border:1px solid rgba(68,255,136,.2)}
+        .bridge-active.disconnected{background:rgba(255,68,68,.1);color:#ff6b6b;border:1px solid rgba(255,68,68,.2)}
+
+        /* Float Section */
+        .float-section{background:rgba(18,18,45,.7);border:1px solid rgba(102,126,234,.15);border-radius:18px;padding:18px;max-width:580px;width:100%;text-align:center}
+        .float-title{font-size:.95rem;font-weight:700;color:#667eea;margin-bottom:6px}
+        .float-desc{font-size:.72rem;color:#6a6a8e;line-height:2;margin-bottom:14px}
+        .pip-btn{padding:14px 34px;border:none;border-radius:16px;font-size:1rem;font-family:'Tajawal',sans-serif;font-weight:800;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;cursor:pointer;box-shadow:0 6px 24px rgba(102,126,234,.3);transition:all .3s;display:inline-flex;align-items:center;gap:8px}
+        .pip-btn:active{transform:scale(.93)}
+        .pip-btn.active{background:linear-gradient(135deg,#44ff88,#00bb55);box-shadow:0 6px 24px rgba(68,255,136,.3)}
+        .float-status{font-size:.7rem;margin-top:8px;min-height:18px;color:#6a6a8e}
+
+        /* Test */
+        .test-area{max-width:580px;width:100%;text-align:center}
+        .test-label{font-size:.85rem;color:#667eea;font-weight:700;margin-bottom:10px}
+        .test-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+        .t-btn{padding:12px 22px;border:none;border-radius:14px;font-size:.88rem;font-family:'Tajawal',sans-serif;font-weight:700;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+        .t-btn:active{transform:scale(.9)}
+        .t-btn.purple{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+        .t-btn.pink{background:linear-gradient(135deg,#f093fb,#f5576c);color:#fff}
+        .t-btn.blue{background:linear-gradient(135deg,#4facfe,#00f2fe);color:#0a0a1a}
+        .t-btn.green{background:linear-gradient(135deg,#43e97b,#38f9d7);color:#0a0a1a}
+        .t-btn.orange{background:linear-gradient(135deg,#fa709a,#fee140);color:#0a0a1a}
+        .t-btn.dark{background:linear-gradient(135deg,#2a2a50,#1a1a35);color:#888;border:1px solid rgba(102,126,234,.25)}
+        .last-click{color:#5a5a7e;font-size:.78rem;min-height:22px;margin-top:8px;transition:all .3s}
+        .last-click.hl{color:#667eea;font-weight:700}
+
+        /* Error */
+        .err-box{background:rgba(255,50,50,.08);border:1px solid rgba(255,50,50,.2);padding:12px 18px;border-radius:12px;color:#ff6b6b;display:none;max-width:500px;text-align:center;font-size:.78rem;line-height:1.9}
+
+        /* Video */
+        .vid-box{position:fixed;bottom:12px;right:12px;width:160px;border-radius:16px;overflow:hidden;border:2px solid rgba(102,126,234,.2);box-shadow:0 8px 32px rgba(0,0,0,.6);z-index:200;background:#0a0a1a}
+        .vid-label{background:rgba(10,10,30,.92);padding:4px 8px;font-size:.55rem;color:#667eea;text-align:center;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px}
+        .vid-box video{width:100%;height:120px;object-fit:cover;transform:scaleX(-1);display:block}
+        .vid-box canvas{position:absolute;top:24px;left:0;width:100%;height:120px;transform:scaleX(-1);pointer-events:none}
+        .vid-toggle{position:fixed;bottom:12px;right:180px;z-index:201;width:34px;height:34px;border-radius:50%;border:1px solid rgba(102,126,234,.25);background:rgba(10,10,30,.85);color:#667eea;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+
+        /* Cursor */
+        #hand-cursor{position:fixed;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,70,70,.9),rgba(200,20,20,.7));border:2.5px solid rgba(255,110,110,.9);pointer-events:none;z-index:10000;transform:translate(-50%,-50%);transition:background .12s,border-color .12s,box-shadow .12s,width .12s,height .12s;display:none;box-shadow:0 0 15px rgba(255,70,70,.5),inset 0 0 6px rgba(255,255,255,.1)}
+        #hand-cursor.clicking{background:radial-gradient(circle at 30% 30%,rgba(70,255,110,.9),rgba(20,200,70,.7));border-color:rgba(110,255,140,.9);box-shadow:0 0 25px rgba(70,255,110,.65),0 0 50px rgba(70,255,110,.2);width:34px;height:34px}
+        .trail-dot{position:fixed;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+        @keyframes ripple{0%{width:0;height:0;opacity:1}100%{width:60px;height:60px;opacity:0}}
+        .ripple{position:fixed;border-radius:50%;border:2px solid rgba(100,255,150,.7);transform:translate(-50%,-50%);pointer-events:none;z-index:9998;animation:ripple .5s ease-out forwards}
+
+        /* BG Banner */
+        .bg-banner{position:fixed;top:52px;left:50%;transform:translateX(-50%);background:rgba(68,255,136,.1);border:1px solid rgba(68,255,136,.25);color:#44ff88;padding:6px 18px;border-radius:22px;font-size:.68rem;z-index:300;display:none;white-space:nowrap;font-weight:700}
+
+        /* Coords */
+        .coords{position:fixed;bottom:12px;left:12px;background:rgba(10,10,30,.88);backdrop-filter:blur(12px);border:1px solid rgba(102,126,234,.12);border-radius:12px;padding:10px 14px;font-size:.6rem;color:#6a6a8e;z-index:200;font-family:'Courier New',monospace;direction:ltr;min-width:120px;display:none}
+        .c-row{display:flex;justify-content:space-between;margin-bottom:1px}
+        .c-lbl{color:#667eea}
+        .c-val{color:#e0e0ff}
+
+        /* PiP Canvas */
+        #pip-canvas{display:none}
+
+        /* Tab Section */
+        .tabs{display:flex;gap:4px;max-width:580px;width:100%}
+        .tab{flex:1;padding:10px;border:none;border-radius:12px 12px 0 0;font-family:'Tajawal',sans-serif;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .3s;background:rgba(18,18,45,.5);color:#6a6a8e;border:1px solid rgba(255,255,255,.04);border-bottom:none}
+        .tab.active{background:rgba(102,126,234,.12);color:#667eea;border-color:rgba(102,126,234,.2)}
+        .tab-content{max-width:580px;width:100%;background:rgba(18,18,45,.4);border:1px solid rgba(255,255,255,.04);border-radius:0 0 18px 18px;padding:18px;display:none}
+        .tab-content.active{display:block}
+
+        /* Mobile */
+        @media(max-width:768px){
+            .header{flex-direction:column;gap:4px;padding:6px 10px}
+            .header h1{font-size:.75rem}
+            .st-item{font-size:.5rem;padding:2px 5px}
+            .main{padding-top:80px;gap:12px}
+            .hero h2{font-size:1.1rem}
+            .hero p{font-size:.72rem}
+            .hero-emoji{font-size:2rem}
+            .vid-box{width:120px;bottom:8px;right:8px}
+            .vid-box video,.vid-box canvas{height:90px}
+            .vid-label{font-size:.48rem;padding:3px 5px}
+            .vid-toggle{right:136px;bottom:8px;width:28px;height:28px;font-size:.72rem}
+            .t-btn{padding:9px 15px;font-size:.78rem}
+            .coords{display:none!important}
+            .stat-card{min-width:78px;padding:8px 10px}
+            .stat-card .s-val{font-size:.95rem}
+            .native-code{font-size:.6rem}
+        }
+        @media(max-width:400px){
+            .stats{gap:4px}
+            .test-btns{gap:5px}
+            .t-btn{padding:7px 11px;font-size:.7rem}
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-fx"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+
+    <!-- ======= Permission Screen ======= -->
+    <div class="perm-screen" id="permScreen">
+        <div class="perm-icon">📸</div>
+        <div class="perm-title">السماح بالوصول للكاميرا</div>
+        <div class="perm-desc">
+            يحتاج التطبيق للوصول إلى <strong>الكاميرا الأمامية</strong> لتتبع حركة يدك والتحكم بالمؤشر.<br>
+            كل شيء يعمل <strong>محلياً</strong> — لا يتم إرسال أي بيانات.
+        </div>
+        <button class="start-btn" id="startBtn" onclick="requestCamera()">📹 تشغيل الكاميرا والبدء</button>
+        <div class="perm-error" id="permErr"></div>
+        <button class="retry-btn" id="retryBtn" onclick="requestCamera()">🔄 إعادة المحاولة</button>
+        <div class="perm-tips">
+            <div class="perm-tips-title">📋 حل مشاكل الأذونات في App Creator:</div>
+            <div class="perm-tip"><span class="perm-tip-n">1</span><span>في App Creator أضف الإذن: <strong>android.permission.CAMERA</strong></span></div>
+            <div class="perm-tip"><span class="perm-tip-n">2</span><span>في إعدادات WebView فعّل: <strong>Allow Camera Access</strong></span></div>
+            <div class="perm-tip"><span class="perm-tip-n">3</span><span>على الهاتف: <strong>إعدادات ← التطبيقات ← تطبيقك ← الأذونات ← الكاميرا ← السماح</strong></span></div>
+            <div class="perm-tip"><span class="perm-tip-n">4</span><span>أعد تشغيل التطبيق بعد تفعيل الأذونات</span></div>
+        </div>
+    </div>
+
+    <!-- ======= Loading ======= -->
+    <div class="loading-ov hidden" id="loadingOv">
+        <div class="ld-spinner"></div>
+        <div class="ld-text">جاري تحميل نظام الذكاء الاصطناعي...</div>
+        <div class="ld-sub" id="loadSub">تهيئة MediaPipe Hands...</div>
+    </div>
+
+    <!-- ======= Header ======= -->
+    <header class="header">
+        <h1>🖐️ التحكم الكامل بمؤشر الهاتف عبر اليد</h1>
+        <div class="status-row">
+            <div class="st-item"><span class="st-dot" id="sCam"></span><span id="sCamT">الكاميرا: —</span></div>
+            <div class="st-item"><span class="st-dot" id="sHand"></span><span id="sHandT">اليد: —</span></div>
+            <div class="st-item"><span class="st-dot" id="sClk"></span><span id="sClkT">النقر: —</span></div>
+            <div class="st-item"><span class="st-dot" id="sBridge"></span><span id="sBridgeT">الجسر: —</span></div>
+        </div>
+    </header>
+
+    <!-- BG Banner -->
+    <div class="bg-banner" id="bgBanner">✅ التتبع نشط في الخلفية — المؤشر يعمل</div>
+
+    <!-- ======= Main ======= -->
+    <main class="main">
+        <div class="hero">
+            <span class="hero-emoji">🤚</span>
+            <h2>تحكّم بهاتفك بالكامل عبر حركة يدك</h2>
+            <p>
+                ☝️ حرّك <strong>السبابة</strong> للتحكم بالمؤشر &nbsp;
+                🤏 قرّب <strong>الإبهام من السبابة</strong> للنقر
+            </p>
+        </div>
+
+        <div id="errBox" class="err-box"></div>
+
+        <!-- Stats -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="s-icon">🖱️</div>
+                <div class="s-label">النقرات</div>
+                <div class="s-val grn" id="clickCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="s-icon">📐</div>
+                <div class="s-label">المسافة</div>
+                <div class="s-val" id="fingerDist">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="s-icon">📍</div>
+                <div class="s-label">الموضع</div>
+                <div class="s-val" id="cursorPos" style="font-size:.78rem">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="s-icon">⚡</div>
+                <div class="s-label">FPS</div>
+                <div class="s-val" id="fpsVal">0</div>
+            </div>
+        </div>
+
+        <!-- ======= TABS ======= -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab(0)">🔧 إعداد App Creator</button>
+            <button class="tab" onclick="switchTab(1)">🪟 النافذة العائمة</button>
+            <button class="tab" onclick="switchTab(2)">🧪 أزرار تجريبية</button>
+        </div>
+
+        <!-- Tab 0: Native Integration -->
+        <div class="tab-content active" id="tab0">
+            <div class="native-section" style="border:none;padding:0;background:none">
+                <div class="native-badge">⚡ مطلوب للتحكم الكامل</div>
+                <div class="native-title">🎯 كيف يعمل المؤشر على كامل الهاتف</div>
+                <div class="native-desc">
+                    التطبيق يتتبع يدك ويحسب إحداثيات المؤشر. لتحريك مؤشر حقيقي على كامل النظام، أضف هذا الكود في App Creator:
+                </div>
+
+                <div class="native-steps">
+                    <div class="native-step">
+                        <div class="native-step-icon">1️⃣</div>
+                        <div>
+                            <strong>أضف الأذونات في App Creator:</strong><br>
+                            في إعدادات المشروع ← الأذونات، أضف:
+                            <div class="native-code">android.permission.CAMERA
+android.permission.SYSTEM_ALERT_WINDOW
+android.permission.FOREGROUND_SERVICE</div>
+                        </div>
+                    </div>
+                    <div class="native-step">
+                        <div class="native-step-icon">2️⃣</div>
+                        <div>
+                            <strong>فعّل JavaScript Interface في WebView:</strong><br>
+                            التطبيق يرسل الإحداثيات تلقائياً عبر:
+                            <div class="native-code">// التطبيق يستدعي هذا تلقائياً كل إطار:
+AppCreator.updateCursor(x, y, isClicking)
+
+// مثال: x=540, y=1200, isClicking=true
+// الإحداثيات بالبكسل الحقيقي للشاشة</div>
+                        </div>
+                    </div>
+                    <div class="native-step">
+                        <div class="native-step-icon">3️⃣</div>
+                        <div>
+                            <strong>في App Creator — أنشئ Floating Overlay:</strong><br>
+                            عند استقبال الإحداثيات، حرّك صورة دائرة (المؤشر) كـ Overlay فوق كل التطبيقات:
+                            <div class="native-code">// في App Creator Event:
+// When WebView.JavaScriptCallback
+//   tag = "cursorUpdate"
+//   value = "x,y,clicking"
+
+// Split the value:
+// x = segment 1
+// y = segment 2  
+// clicking = segment 3
+
+// Move FloatingView to (x, y)
+// If clicking = "true" → simulate tap</div>
+                            <button class="copy-code-btn" onclick="copyNativeCode()">📋 نسخ الكود</button>
+                        </div>
+                    </div>
+                    <div class="native-step">
+                        <div class="native-step-icon">4️⃣</div>
+                        <div>
+                            <strong>لمحاكاة اللمس (Tap) على النظام:</strong><br>
+                            يحتاج <strong>Accessibility Service</strong> — أضف Extension خاص:
+                            <div class="native-code">// استخدم AccessibilityService Extension
+// عند clicking = true:
+//   AccessibilityService.tap(x, y)
+// هذا يضغط على أي مكان في الشاشة
+// حتى خارج التطبيق</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bridge Status -->
+                <div class="bridge-section" style="margin-top:12px;border:1px solid rgba(102,126,234,.15)">
+                    <div class="bridge-title">📡 حالة الجسر (JavaScript Bridge)</div>
+                    <div class="bridge-desc">الإحداثيات تُرسل في الوقت الحقيقي إلى App Creator</div>
+                    <div class="bridge-data">
+                        <div class="bridge-item">
+                            <div class="b-label">X</div>
+                            <div class="b-val" id="bX">0</div>
+                        </div>
+                        <div class="bridge-item">
+                            <div class="b-label">Y</div>
+                            <div class="b-val" id="bY">0</div>
+                        </div>
+                        <div class="bridge-item">
+                            <div class="b-label">نقر</div>
+                            <div class="b-val" id="bClk" style="color:#ff6b6b">لا</div>
+                        </div>
+                    </div>
+                    <div class="bridge-active disconnected" id="bridgeStatus">
+                        <span class="st-dot"></span> في انتظار اكتشاف اليد...
+                    </div>
+                </div>
+
+                <div class="native-note" style="margin-top:12px">
+                    💡 <strong>ملخص:</strong> هذا التطبيق يتتبع يدك ويحسب إحداثيات المؤشر بدقة عالية.
+                    لجعل المؤشر يعمل على <strong>كامل نظام الهاتف</strong> (خارج التطبيق)، تحتاج لربط الإحداثيات مع
+                    <strong>Floating Overlay + Accessibility Service</strong> في App Creator.
+                    <br><br>
+                    🔗 التطبيق يرسل الإحداثيات بـ 3 طرق مختلفة:<br>
+                    1. <strong>AppCreator.updateCursor()</strong> — JavaScript Interface<br>
+                    2. <strong>WebView.evaluateJavascript</strong> — callback<br>
+                    3. <strong>localStorage</strong> — يمكن قراءته من App Creator
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 1: PiP -->
+        <div class="tab-content" id="tab1">
+            <div class="float-section" style="border:none;padding:0;background:none">
+                <div class="float-title">🪟 النافذة العائمة (Picture-in-Picture)</div>
+                <div class="float-desc">
+                    يعرض نافذة صغيرة فوق التطبيقات الأخرى بها الكاميرا وتتبع اليد.<br>
+                    المعالجة تستمر في الخلفية.
+                </div>
+                <button class="pip-btn" id="pipBtn" onclick="togglePiP()">
+                    <span>🪟</span>
+                    <span id="pipBtnText">تشغيل النافذة العائمة</span>
+                </button>
+                <div class="float-status" id="floatSt"></div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Test -->
+        <div class="tab-content" id="tab2">
+            <div class="test-area" style="width:100%">
+                <div class="test-label">🧪 أزرار تجريبية — انقر عليها بيدك</div>
+                <div class="test-btns">
+                    <button class="t-btn purple" data-name="💜 البنفسجي">💜 البنفسجي</button>
+                    <button class="t-btn pink" data-name="💗 الوردي">💗 الوردي</button>
+                    <button class="t-btn blue" data-name="💙 الأزرق">💙 الأزرق</button>
+                    <button class="t-btn green" data-name="💚 الأخضر">💚 الأخضر</button>
+                    <button class="t-btn orange" data-name="🧡 البرتقالي">🧡 البرتقالي</button>
+                    <button class="t-btn dark" data-name="🖤 الداكن">🖤 الداكن</button>
+                </div>
+                <div class="last-click" id="lastClick">آخر زر: لم يتم النقر بعد</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Cursor -->
+    <div id="hand-cursor"></div>
+
+    <!-- PiP Canvas -->
+    <canvas id="pip-canvas" width="320" height="240"></canvas>
+
+    <!-- Video -->
+    <div class="vid-box" id="vidBox">
+        <div class="vid-label">📹 <span id="recDot" style="color:#f44;animation:blink 1s infinite">⏺</span> مباشر</div>
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="vidCanvas"></canvas>
+    </div>
+    <button class="vid-toggle" id="vidToggle" onclick="toggleVid()" title="إخفاء/إظهار">👁️</button>
+
+    <!-- Coords -->
+    <div class="coords" id="coordsBox">
+        <div class="c-row"><span class="c-lbl">X:</span><span class="c-val" id="cX">0</span></div>
+        <div class="c-row"><span class="c-lbl">Y:</span><span class="c-val" id="cY">0</span></div>
+        <div class="c-row"><span class="c-lbl">Dist:</span><span class="c-val" id="cD">0</span></div>
+        <div class="c-row"><span class="c-lbl">FPS:</span><span class="c-val" id="cF">0</span></div>
+    </div>
+
+    <!-- ======= PyScript ======= -->
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    <script type="py">
+import js
+from pyodide.ffi import create_proxy
+import math
+
+cx = 0.0
+cy = 0.0
+clicking = False
+prev_clicking = False
+smooth = 0.32
+thresh = 0.05
+n = 0
+
+def process_hand_data(rx, ry, dist):
+    global cx, cy, clicking, prev_clicking, n
+    n += 1
+    mx = 1.0 - float(rx)
+    ny = float(ry)
+    d = float(dist)
+    sw = js.window.innerWidth
+    sh = js.window.innerHeight
+    p = 0.07
+    mx2 = max(0.0, min(1.0, (mx - p) / (1.0 - 2 * p)))
+    ny2 = max(0.0, min(1.0, (ny - p) / (1.0 - 2 * p)))
+    tx = mx2 * sw
+    ty = ny2 * sh
+    if n <= 3:
+        cx = tx
+        cy = ty
+    else:
+        cx += (tx - cx) * smooth
+        cy += (ty - cy) * smooth
+    prev_clicking = clicking
+    clicking = d < thresh
+    new_click = clicking and not prev_clicking
+    js.updateCursorFromPython(round(cx, 1), round(cy, 1), clicking, new_click, round(d, 4))
+
+js.globalThis.pyProcessHandData = create_proxy(process_hand_data)
+js.globalThis.pyScriptReady = True
+js.console.log("PyScript ready")
+    </script>
+
+    <!-- MediaPipe -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+    <!-- ======= Main App ======= -->
+    <script>
+    'use strict';
+
+    // === DOM ===
+    const cursor = document.getElementById('hand-cursor');
+    const video = document.getElementById('webcam');
+    const vCanvas = document.getElementById('vidCanvas');
+    const vCtx = vCanvas.getContext('2d');
+    const pipCanvas = document.getElementById('pip-canvas');
+    const pipCtx = pipCanvas.getContext('2d');
+    const loadingOv = document.getElementById('loadingOv');
+    const loadSub = document.getElementById('loadSub');
+    const permScreen = document.getElementById('permScreen');
+    const permErr = document.getElementById('permErr');
+    const retryBtn = document.getElementById('retryBtn');
+    const errBox = document.getElementById('errBox');
+
+    // State
+    let totalClicks = 0, lastClickTime = 0, handFound = false;
+    let trails = [], MAX_TRAIL = 5;
+    let fbX = 0, fbY = 0;
+    let frameCount = 0, lastFpsT = performance.now(), fps = 0;
+    let stream = null, hands = null;
+    let wakeLock = null;
+    let pipVideoEl = null, pipOn = false;
+    let bgTimer = null;
+    let lastLM = null;
+    let curX = 0, curY = 0, curClick = false;
+    let bridgeConnected = false;
+
+    // === Tabs ===
+    window.switchTab = function(i) {
+        document.querySelectorAll('.tab').forEach((t,j) => t.classList.toggle('active', j===i));
+        document.querySelectorAll('.tab-content').forEach((c,j) => c.classList.toggle('active', j===i));
+    };
+
+    // === Toggle Video ===
+    window.toggleVid = function() {
+        const vb = document.getElementById('vidBox');
+        const vt = document.getElementById('vidToggle');
+        if (vb.style.display === 'none') { vb.style.display = ''; vt.textContent = '👁️'; }
+        else { vb.style.display = 'none'; vt.textContent = '👁️‍🗨️'; }
+    };
+
+    // === Wake Lock ===
+    async function getWakeLock() {
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLock = await navigator.wakeLock.request('screen');
+            }
+        } catch(e) {}
+    }
+
+    // === Background Processing ===
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (!bgTimer && hands && video.readyState >= 2) {
+                bgTimer = setInterval(async () => {
+                    try {
+                        if (video.readyState >= 2 && hands) await hands.send({ image: video });
+                    } catch(e) {}
+                }, 80);
+            }
+            document.getElementById('bgBanner').style.display = 'block';
+        } else {
+            if (bgTimer) { clearInterval(bgTimer); bgTimer = null; }
+            document.getElementById('bgBanner').style.display = 'none';
+            getWakeLock();
+        }
+    });
+
+    // ============================
+    // === NATIVE BRIDGE ===
+    // ============================
+    // This sends cursor data to App Creator's native layer
+    // via 3 different methods for maximum compatibility
+
+    function sendToNativeBridge(x, y, clicking) {
+        const screenX = Math.round(x * (window.devicePixelRatio || 1));
+        const screenY = Math.round(y * (window.devicePixelRatio || 1));
+        const data = `${screenX},${screenY},${clicking}`;
+
+        // Method 1: Direct JavaScript Interface
+        try {
+            if (window.AppCreator) {
+                window.AppCreator.updateCursor(screenX, screenY, clicking);
+                if (!bridgeConnected) { bridgeConnected = true; updateBridgeUI(true); }
+            }
+        } catch(e) {}
+
+        // Method 2: Android WebView JavaScript Interface (alternative name)
+        try {
+            if (window.Android) {
+                window.Android.updateCursor(screenX, screenY, clicking);
+                if (!bridgeConnected) { bridgeConnected = true; updateBridgeUI(true); }
+            }
+        } catch(e) {}
+
+        // Method 3: Custom scheme (some App Creators use this)
+        try {
+            if (window.NativeInterface) {
+                window.NativeInterface.onCursorUpdate(data);
+                if (!bridgeConnected) { bridgeConnected = true; updateBridgeUI(true); }
+            }
+        } catch(e) {}
+
+        // Method 4: localStorage (App Creator can poll this)
+        try {
+            localStorage.setItem('cursor_x', screenX);
+            localStorage.setItem('cursor_y', screenY);
+            localStorage.setItem('cursor_clicking', clicking);
+            localStorage.setItem('cursor_data', data);
+            localStorage.setItem('cursor_timestamp', Date.now());
+        } catch(e) {}
+
+        // Method 5: URL scheme callback
+        // Some WebView-based builders intercept URL changes
+        try {
+            window.location.hash = `cursor:${data}`;
+        } catch(e) {}
+
+        // Update bridge UI
+        document.getElementById('bX').textContent = screenX;
+        document.getElementById('bY').textContent = screenY;
+        const bClk = document.getElementById('bClk');
+        bClk.textContent = clicking ? 'نعم ✓' : 'لا';
+        bClk.style.color = clicking ? '#44ff88' : '#ff6b6b';
+    }
+
+    function updateBridgeUI(connected) {
+        const el = document.getElementById('bridgeStatus');
+        const dot = document.getElementById('sBridge');
+        const txt = document.getElementById('sBridgeT');
+        if (connected) {
+            el.className = 'bridge-active connected';
+            el.innerHTML = '<span class="st-dot on"></span> متصل — يُرسل الإحداثيات ✓';
+            dot.classList.add('on');
+            txt.textContent = 'الجسر: متصل ✓';
+        } else {
+            el.className = 'bridge-active disconnected';
+            el.innerHTML = '<span class="st-dot"></span> غير متصل — استخدم App Creator';
+            dot.classList.remove('on');
+            txt.textContent = 'الجسر: —';
+        }
+    }
+
+    // === Copy Code ===
+    window.copyNativeCode = function() {
+        const code = `الأذونات المطلوبة:
+android.permission.CAMERA
+android.permission.SYSTEM_ALERT_WINDOW
+android.permission.FOREGROUND_SERVICE
+
+في WebView JavaScript Interface:
+- Name: AppCreator
+- Method: updateCursor(int x, int y, boolean clicking)
+
+عند استقبال الإحداثيات:
+1. حرّك FloatingView إلى (x, y)
+2. إذا clicking = true → نفّذ AccessibilityService.tap(x, y)
+
+أو اقرأ من localStorage:
+- cursor_x, cursor_y, cursor_clicking`;
+        navigator.clipboard.writeText(code).then(() => {
+            event.target.textContent = '✅ تم النسخ!';
+            setTimeout(() => event.target.textContent = '📋 نسخ الكود', 2000);
+        }).catch(() => {
+            event.target.textContent = '❌ استخدم النسخ اليدوي';
+            setTimeout(() => event.target.textContent = '📋 نسخ الكود', 2000);
+        });
+    };
+
+    // === PiP ===
+    function renderPiP() {
+        if (!pipOn) return;
+        pipCtx.save();
+        pipCtx.scale(-1,1);
+        pipCtx.translate(-320,0);
+        if (video.readyState >= 2) pipCtx.drawImage(video,0,0,320,240);
+        pipCtx.restore();
+
+        if (lastLM) {
+            const lm = lastLM, w = 320, h = 240;
+            const conns = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+            pipCtx.strokeStyle = 'rgba(102,126,234,.6)';
+            pipCtx.lineWidth = 2;
+            conns.forEach(([a,b]) => {
+                pipCtx.beginPath();
+                pipCtx.moveTo((1-lm[a].x)*w, lm[a].y*h);
+                pipCtx.lineTo((1-lm[b].x)*w, lm[b].y*h);
+                pipCtx.stroke();
+            });
+            [4,8].forEach(i => {
+                pipCtx.beginPath();
+                pipCtx.arc((1-lm[i].x)*w, lm[i].y*h, 6, 0, Math.PI*2);
+                pipCtx.fillStyle = i===8 ? '#ff4444' : '#44aaff';
+                pipCtx.fill();
+                pipCtx.strokeStyle = '#fff';
+                pipCtx.lineWidth = 1.5;
+                pipCtx.stroke();
+            });
+            pipCtx.beginPath();
+            pipCtx.moveTo((1-lm[4].x)*w, lm[4].y*h);
+            pipCtx.lineTo((1-lm[8].x)*w, lm[8].y*h);
+            pipCtx.strokeStyle = curClick ? 'rgba(70,255,110,.8)' : 'rgba(255,70,70,.5)';
+            pipCtx.lineWidth = 2.5;
+            pipCtx.stroke();
+        }
+
+        // Overlays
+        pipCtx.fillStyle = 'rgba(0,0,0,.55)';
+        pipCtx.fillRect(0,0,320,30);
+        pipCtx.fillRect(0,216,320,24);
+        pipCtx.font = 'bold 13px Tajawal';
+        pipCtx.textAlign = 'left';
+        pipCtx.fillStyle = handFound ? '#44ff88' : '#ff4444';
+        pipCtx.fillText(handFound ? '● يد مكتشفة' : '○ لا يد', 8, 20);
+        pipCtx.textAlign = 'right';
+        pipCtx.fillStyle = curClick ? '#44ff88' : '#999';
+        pipCtx.fillText(curClick ? '🟢 نقر' : '🔴 لا نقر', 312, 20);
+        pipCtx.textAlign = 'center';
+        pipCtx.fillStyle = '#667eea';
+        pipCtx.font = '11px Tajawal';
+        pipCtx.fillText(`نقرات: ${totalClicks} | FPS: ${fps} | ${Math.round(curX)},${Math.round(curY)}`, 160, 234);
+
+        requestAnimationFrame(renderPiP);
+    }
+
+    window.togglePiP = async function() {
+        if (pipOn) {
+            try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); } catch(e) {}
+            pipOn = false;
+            document.getElementById('pipBtn').classList.remove('active');
+            document.getElementById('pipBtnText').textContent = 'تشغيل النافذة العائمة';
+            document.getElementById('floatSt').textContent = '';
+            return;
+        }
+
+        if (!document.pictureInPictureEnabled) {
+            document.getElementById('floatSt').textContent = '❌ المتصفح لا يدعم PiP. جرّب Chrome.';
+            document.getElementById('floatSt').style.color = '#ff6b6b';
+            return;
+        }
+
+        try {
+            document.getElementById('floatSt').textContent = '⏳ جاري التشغيل...';
+            document.getElementById('floatSt').style.color = '#ffaa00';
+            pipOn = true;
+            renderPiP();
+
+            const pipStream = pipCanvas.captureStream(25);
+            if (!pipVideoEl) {
+                pipVideoEl = document.createElement('video');
+                pipVideoEl.muted = true;
+                pipVideoEl.setAttribute('playsinline','');
+                pipVideoEl.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;top:-9999px';
+                document.body.appendChild(pipVideoEl);
+            }
+            pipVideoEl.srcObject = pipStream;
+            await pipVideoEl.play();
+            await new Promise(r => setTimeout(r, 200));
+            await pipVideoEl.requestPictureInPicture();
+
+            document.getElementById('pipBtn').classList.add('active');
+            document.getElementById('pipBtnText').textContent = '⏹ إيقاف النافذة العائمة';
+            document.getElementById('floatSt').textContent = '✅ النافذة العائمة نشطة';
+            document.getElementById('floatSt').style.color = '#44ff88';
+
+            pipVideoEl.addEventListener('leavepictureinpicture', () => {
+                pipOn = false;
+                document.getElementById('pipBtn').classList.remove('active');
+                document.getElementById('pipBtnText').textContent = 'تشغيل النافذة العائمة';
+                document.getElementById('floatSt').textContent = 'تم الإيقاف';
+                document.getElementById('floatSt').style.color = '#6a6a8e';
+                document.getElementById('bgBanner').style.display = 'none';
+            }, { once: true });
+        } catch(err) {
+            pipOn = false;
+            document.getElementById('floatSt').style.color = '#ff6b6b';
+            document.getElementById('floatSt').textContent = '❌ ' + (err.message || 'غير مدعوم');
+        }
+    };
+
+    // === Cursor Update (from Python or JS Fallback) ===
+    window.updateCursorFromPython = function(x, y, clicking, newClick, dist) {
+        curX = x; curY = y; curClick = clicking;
+
+        cursor.style.display = 'block';
+        cursor.style.left = x + 'px';
+        cursor.style.top = y + 'px';
+
+        document.getElementById('fingerDist').textContent = dist.toFixed(3);
+        document.getElementById('cursorPos').textContent = Math.round(x) + ',' + Math.round(y);
+        document.getElementById('coordsBox').style.display = '';
+        document.getElementById('cX').textContent = Math.round(x);
+        document.getElementById('cY').textContent = Math.round(y);
+        document.getElementById('cD').textContent = dist.toFixed(3);
+
+        addTrail(x, y, clicking);
+
+        // ★ Send to Native Bridge ★
+        sendToNativeBridge(x, y, clicking);
+
+        if (clicking) {
+            cursor.classList.add('clicking');
+            document.getElementById('sClk').classList.add('on');
+            document.getElementById('sClkT').textContent = 'النقر: نشط 🟢';
+        } else {
+            cursor.classList.remove('clicking');
+            document.getElementById('sClk').classList.remove('on');
+            document.getElementById('sClkT').textContent = 'النقر: —';
+        }
+
+        if (newClick) {
+            const now = Date.now();
+            if (now - lastClickTime > 350) {
+                lastClickTime = now;
+                doClick(x, y);
+            }
+        }
+    };
+
+    // === Trail ===
+    function addTrail(x, y, c) {
+        const d = document.createElement('div');
+        d.className = 'trail-dot';
+        const sz = c ? 9 : 6;
+        const cl = c ? 'rgba(70,255,110,.3)' : 'rgba(255,70,70,.22)';
+        d.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${cl}`;
+        document.body.appendChild(d);
+        trails.push({ el: d, t: performance.now() });
+        while (trails.length > MAX_TRAIL) trails.shift().el.remove();
+    }
+    setInterval(() => {
+        const now = performance.now();
+        trails = trails.filter(t => {
+            if (now - t.t > 220) { t.el.remove(); return false; }
+            t.el.style.opacity = Math.max(0, 1 - (now - t.t) / 220);
+            return true;
+        });
+    }, 70);
+
+    // === Click ===
+    function doClick(x, y) {
+        cursor.style.display = 'none';
+        const el = document.elementFromPoint(x, y);
+        cursor.style.display = 'block';
+        if (el) {
+            el.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, clientX:x, clientY:y, view:window }));
+            totalClicks++;
+            document.getElementById('clickCount').textContent = totalClicks;
+            const r = document.createElement('div');
+            r.className = 'ripple';
+            r.style.left = x + 'px'; r.style.top = y + 'px';
+            document.body.appendChild(r);
+            setTimeout(() => r.remove(), 550);
+        }
+    }
+
+    // === Test Buttons ===
+    document.querySelectorAll('.t-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const n = this.dataset.name;
+            const lc = document.getElementById('lastClick');
+            lc.textContent = 'آخر زر: ' + n;
+            lc.classList.add('hl');
+            setTimeout(() => lc.classList.remove('hl'), 2000);
+            this.style.transform = 'scale(.85)';
+            this.style.boxShadow = '0 0 30px rgba(102,126,234,.5)';
+            setTimeout(() => { this.style.transform = ''; this.style.boxShadow = ''; }, 200);
+        });
+    });
+
+    // === JS Fallback Cursor ===
+    function fallbackCursor(rx, ry, dist) {
+        const mx = 1.0 - rx, p = 0.07;
+        let mapX = Math.max(0, Math.min(1, (mx - p) / (1 - 2*p)));
+        let mapY = Math.max(0, Math.min(1, (ry - p) / (1 - 2*p)));
+        const tx = mapX * window.innerWidth;
+        const ty = mapY * window.innerHeight;
+        if (!fbX && !fbY) { fbX = tx; fbY = ty; }
+        fbX += (tx - fbX) * 0.32;
+        fbY += (ty - fbY) * 0.32;
+        const clicking = dist < 0.05;
+        const now = Date.now();
+        const nc = clicking && (now - lastClickTime > 350);
+        window.updateCursorFromPython(Math.round(fbX*10)/10, Math.round(fbY*10)/10, clicking, nc, Math.round(dist*10000)/10000);
+    }
+
+    // === Draw Skeleton ===
+    function drawSkeleton(lm) {
+        const w = vCanvas.width, h = vCanvas.height;
+        vCtx.clearRect(0,0,w,h);
+        const conns = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+        vCtx.strokeStyle = 'rgba(102,126,234,.45)';
+        vCtx.lineWidth = 1.5;
+        conns.forEach(([a,b]) => {
+            vCtx.beginPath();
+            vCtx.moveTo(lm[a].x*w, lm[a].y*h);
+            vCtx.lineTo(lm[b].x*w, lm[b].y*h);
+            vCtx.stroke();
+        });
+        lm.forEach((p, i) => {
+            const key = (i===4||i===8);
+            vCtx.beginPath();
+            vCtx.arc(p.x*w, p.y*h, key?4:2, 0, Math.PI*2);
+            vCtx.fillStyle = key ? (i===8?'#ff4444':'#44aaff') : 'rgba(255,255,255,.5)';
+            vCtx.fill();
+        });
+    }
+
+    // === FPS ===
+    function countFps() {
+        frameCount++;
+        const now = performance.now();
+        if (now - lastFpsT >= 1000) {
+            fps = frameCount;
+            frameCount = 0;
+            lastFpsT = now;
+            document.getElementById('cF').textContent = fps;
+            document.getElementById('fpsVal').textContent = fps;
+        }
+    }
+
+    // === MediaPipe Results ===
+    function onResults(results) {
+        countFps();
+
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const lm = results.multiHandLandmarks[0];
+            lastLM = lm;
+
+            if (!handFound) {
+                handFound = true;
+                document.getElementById('sHand').classList.add('on');
+                document.getElementById('sHandT').textContent = 'اليد: مكتشفة ✓';
+                updateBridgeUI(false); // Will show "sending" when bridge connects
+            }
+
+            if (!document.hidden) drawSkeleton(lm);
+
+            const idx = lm[8], thb = lm[4];
+            const dx = idx.x-thb.x, dy = idx.y-thb.y, dz = (idx.z||0)-(thb.z||0);
+            const dist = Math.sqrt(dx*dx+dy*dy+dz*dz);
+
+            if (window.pyScriptReady && window.pyProcessHandData) {
+                try { window.pyProcessHandData(idx.x, idx.y, dist); }
+                catch(e) { fallbackCursor(idx.x, idx.y, dist); }
+            } else {
+                fallbackCursor(idx.x, idx.y, dist);
+            }
+        } else {
+            lastLM = null;
+            if (handFound) {
+                handFound = false;
+                document.getElementById('sHand').classList.remove('on');
+                document.getElementById('sHandT').textContent = 'اليد: غير مكتشفة';
+                cursor.style.display = 'none';
+                if (!document.hidden) vCtx.clearRect(0,0,vCanvas.width,vCanvas.height);
+                document.getElementById('fingerDist').textContent = '—';
+                document.getElementById('cursorPos').textContent = '—';
+                document.getElementById('sClk').classList.remove('on');
+                document.getElementById('sClkT').textContent = 'النقر: —';
+
+                // Send "no hand" to bridge
+                sendToNativeBridge(-1, -1, false);
+            }
+        }
+    }
+
+    // === Init MediaPipe ===
+    function initMP() {
+        loadSub.textContent = 'تهيئة MediaPipe Hands...';
+
+        if (typeof Hands === 'undefined') {
+            setTimeout(initMP, 500);
+            return;
+        }
+
+        try {
+            hands = new Hands({
+                locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+            });
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.6,
+                minTrackingConfidence: 0.5
+            });
+            hands.onResults(onResults);
+
+            vCanvas.width = 160;
+            vCanvas.height = 120;
+
+            loadSub.textContent = 'تحميل نموذج الذكاء الاصطناعي...';
+            startProcessing();
+        } catch(err) {
+            console.error(err);
+            errBox.style.display = 'block';
+            errBox.textContent = '⚠️ خطأ في التهيئة: ' + err.message;
+            loadingOv.classList.add('hidden');
+        }
+    }
+
+    function startProcessing() {
+        video.play().catch(() => {});
+        loadingOv.classList.add('hidden');
+
+        let processing = false;
+        async function loop() {
+            if (!processing && video.readyState >= 2 && hands) {
+                processing = true;
+                try { await hands.send({ image: video }); } catch(e) {}
+                processing = false;
+            }
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+        getWakeLock();
+    }
+
+    // === Request Camera ===
+    window.requestCamera = async function() {
+        const btn = document.getElementById('startBtn');
+        btn.textContent = '⏳ جاري طلب الإذن...';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '.6';
+        permErr.style.display = 'none';
+        retryBtn.style.display = 'none';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showPermErr('متصفحك لا يدعم الكاميرا. جرّب Chrome.');
+            resetBtn();
+            return;
+        }
+
+        const configs = [
+            { video: { facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false },
+            { video: { facingMode:'user' }, audio:false },
+            { video: { facingMode:{exact:'user'} }, audio:false },
+            { video: { width:{ideal:640}, height:{ideal:480} }, audio:false },
+            { video:true, audio:false }
+        ];
+
+        let s = null;
+        for (let i = 0; i < configs.length; i++) {
+            try {
+                s = await navigator.mediaDevices.getUserMedia(configs[i]);
+                break;
+            } catch(err) {
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    showPermErr(
+                        '🚫 تم رفض إذن الكاميرا!\n\n' +
+                        '📱 في App Creator:\n' +
+                        '• أضف إذن: android.permission.CAMERA\n' +
+                        '• في WebView: فعّل Allow Camera Access\n\n' +
+                        '📱 على الهاتف:\n' +
+                        '• إعدادات ← التطبيقات ← تطبيقك ← الأذونات ← الكاميرا ← السماح\n\n' +
+                        '💻 على الكمبيوتر:\n' +
+                        '• اضغط 🔒 بجانب العنوان ← الكاميرا ← السماح'
+                    );
+                    resetBtn();
+                    return;
+                }
+                if (err.name === 'NotFoundError') {
+                    showPermErr('📷 لم يتم العثور على كاميرا!');
+                    resetBtn();
+                    return;
+                }
+                if (i === configs.length - 1) {
+                    showPermErr('❌ تعذر الوصول للكاميرا: ' + (err.message || err.name));
+                    resetBtn();
+                    return;
+                }
+            }
+        }
+
+        if (!s) { showPermErr('تعذر فتح الكاميرا.'); resetBtn(); return; }
+
+        stream = s;
+        video.srcObject = s;
+        try { await video.play(); } catch(e) {}
+
+        document.getElementById('sCam').classList.add('on');
+        document.getElementById('sCamT').textContent = 'الكاميرا: متصلة ✓';
+
+        permScreen.classList.add('hidden');
+        loadingOv.classList.remove('hidden');
+        initMP();
+    };
+
+    function showPermErr(msg) {
+        permErr.style.display = 'block';
+        permErr.textContent = msg;
+        retryBtn.style.display = 'inline-block';
+    }
+    function resetBtn() {
+        const btn = document.getElementById('startBtn');
+        btn.textContent = '📹 تشغيل الكاميرا والبدء';
+        btn.style.pointerEvents = '';
+        btn.style.opacity = '';
+    }
+
+    // Cleanup
+    window.addEventListener('beforeunload', () => {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        if (wakeLock) wakeLock.release().catch(() => {});
+        if (bgTimer) clearInterval(bgTimer);
+    });
+
+    // Auto-start if already granted
+    (async function() {
+        try {
+            if (navigator.permissions) {
+                const r = await navigator.permissions.query({ name:'camera' });
+                if (r.state === 'granted') setTimeout(requestCamera, 600);
+            }
+        } catch(e) {}
+    })();
+
+    // Expose global function for App Creator to call
+    window.getCursorData = function() {
+        return { x: curX, y: curY, clicking: curClick, clicks: totalClicks, handDetected: handFound };
+    };
+
+    </script>
+</body>
+</html>
